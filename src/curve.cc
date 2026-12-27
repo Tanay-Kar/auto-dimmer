@@ -17,12 +17,16 @@ float CurveAt(float x) {
 }
 // Every node sits at least STEP below the one before it, so there are no flat shelves
 // (40% of the default slope). up: keep the raised side, else keep the lowered side.
-void Tidy(bool up) {
-    for (int i = 0; i < N; i++)
-        g_curve[i] = std::clamp(g_curve[i].load(), STEP * (N - 1 - i), 1.0f - STEP * i);
-    if (up) for (int i = N - 2; i >= 0; i--) g_curve[i] = std::max(g_curve[i].load(), g_curve[i + 1] + STEP);
-    else    for (int i = 1; i < N; i++)      g_curve[i] = std::min(g_curve[i].load(), g_curve[i - 1] - STEP);
+// void Tidy(bool up) {
+//     for (int i = 0; i < N; i++)
+//         g_curve[i] = std::clamp(g_curve[i].load(), STEP * (N - 1 - i), 1.0f - STEP * i);
+//     if (up) for (int i = N - 2; i >= 0; i--) g_curve[i] = std::max(g_curve[i].load(), g_curve[i + 1] + STEP);
+//     else    for (int i = 1; i < N; i++)      g_curve[i] = std::min(g_curve[i].load(), g_curve[i - 1] - STEP);
+// }
+void Tidy(bool) {
+    for (auto & i : g_curve) i = std::clamp(i.load(), 0.0f, 1.0f);
 }
+
 void ResetCurve() {
     for (int i = 0; i < N; i++) g_curve[i] = 1.0f - i / float(N - 1);
 }
@@ -39,6 +43,29 @@ void Bend(float x0, float want, float sigma) {
     for (int i = 0; i < N; i++) g_curve[i] = g_curve[i] + d * w[i] / wx;
     Tidy(d > 0);
 }
+
+// Move one of the 11 dots, then redraw a smooth monotone spline through all of them.
+void MoveKnot(int k, float y) {
+    float p[11], d[11];
+    for (int i = 0; i < 11; i++) p[i] = g_curve[i * 5];
+    // float lo = k == 10 ? 0.0f : p[k + 1] + 5 * STEP;  // never cross the neighbours
+    // float hi = k == 0 ? 1.0f : p[k - 1] - 5 * STEP;
+    // p[k] = std::max(lo, std::min(hi, y));
+    p[k] = std::clamp(y, 0.0f, 1.0f);
+    d[0] = p[1] - p[0];
+    d[10] = p[10] - p[9];
+    for (int i = 1; i < 10; i++) {
+        float a = p[i] - p[i - 1], b = p[i + 1] - p[i];
+        d[i] = a * b > 0 ? 2 * a * b / (a + b) : 0.0f;
+    }
+    for (int i = 0; i < N; i++) {
+        int s = std::min(i / 5, 9);
+        float t = (i - s * 5) / 5.0f, t2 = t * t, t3 = t2 * t;
+        g_curve[i] = (2 * t3 - 3 * t2 + 1) * p[s] + (t3 - 2 * t2 + t) * d[s]
+                   + (-2 * t3 + 3 * t2) * p[s + 1] + (t3 - t2) * d[s + 1];
+    }
+}
+
 void SaveCurve() {
     std::wstring out;
     for (int i = 0; i < N; i++) out += std::to_wstring((int)std::lround(g_curve[i] * 1000)) + L" ";

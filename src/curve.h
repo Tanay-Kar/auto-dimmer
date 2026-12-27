@@ -8,6 +8,7 @@ inline constexpr float STEP = 0.4f / (N - 1);
 void Tidy(bool up);
 void ResetCurve();
 void Bend(float x0, float want, float sigma);
+void MoveKnot(int k, float y);
 void SaveCurve();
 void LoadCurve();
 float Preset(int p, float x);

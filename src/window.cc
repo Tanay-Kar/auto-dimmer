@@ -260,7 +260,7 @@ void Drag(HWND h, int px, int py) {
     if (g_drag < 0) return;
     if (g_drag == 2) {  // always bend from the starting shape, so dragging back undoes
         for (int i = 0; i < N; i++) g_curve[i] = g_before[i];
-        Bend(g_grabX, 1 - (py / g_scale - GY) / GH, 0.07f);
+        MoveKnot((int)std::lround(g_grabX * 10), 1 - (py / g_scale - GY) / GH);
         g_tuned = true;
         InvalidateRect(h, nullptr, FALSE);
         return;
@@ -280,7 +280,7 @@ void Press(HWND h, int px, int py) {
         if (y < 70) { if (x < 130) g_graph = false; }
         else if (y >= GY - 10 && y <= GY + GH + 10) {
             float fx = std::clamp((px / g_scale - GX) / GW, 0.0f, 1.0f);
-            g_grabX = std::round(fx * (N - 1)) / (N - 1);
+            g_grabX = std::round(fx * 10) / 10;  // nearest dot
             for (int i = 0; i < N; i++) g_before[i] = g_curve[i];
             g_drag = 2; SetCapture(h); Drag(h, px, py);
         } else if (y >= 312 && y < 374 && x >= 200) {
