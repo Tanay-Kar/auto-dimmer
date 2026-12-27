@@ -17,14 +17,11 @@ float CurveAt(float x) {
 }
 // Every node sits at least STEP below the one before it, so there are no flat shelves
 // (40% of the default slope). up: keep the raised side, else keep the lowered side.
-// void Tidy(bool up) {
-//     for (int i = 0; i < N; i++)
-//         g_curve[i] = std::clamp(g_curve[i].load(), STEP * (N - 1 - i), 1.0f - STEP * i);
-//     if (up) for (int i = N - 2; i >= 0; i--) g_curve[i] = std::max(g_curve[i].load(), g_curve[i + 1] + STEP);
-//     else    for (int i = 1; i < N; i++)      g_curve[i] = std::min(g_curve[i].load(), g_curve[i - 1] - STEP);
-// }
-void Tidy(bool) {
-    for (auto & i : g_curve) i = std::clamp(i.load(), 0.0f, 1.0f);
+void Tidy(bool up) {
+    for (int i = 0; i < N; i++)
+        g_curve[i] = std::clamp(g_curve[i].load(), STEP * (N - 1 - i), 1.0f - STEP * i);
+    if (up) for (int i = N - 2; i >= 0; i--) g_curve[i] = std::max(g_curve[i].load(), g_curve[i + 1] + STEP);
+    else    for (int i = 1; i < N; i++)      g_curve[i] = std::min(g_curve[i].load(), g_curve[i - 1] - STEP);
 }
 
 void ResetCurve() {
@@ -48,10 +45,21 @@ void Bend(float x0, float want, float sigma) {
 void MoveKnot(int k, float y) {
     float p[11], d[11];
     for (int i = 0; i < 11; i++) p[i] = g_curve[i * 5];
-    // float lo = k == 10 ? 0.0f : p[k + 1] + 5 * STEP;  // never cross the neighbours
-    // float hi = k == 0 ? 1.0f : p[k - 1] - 5 * STEP;
-    // p[k] = std::max(lo, std::min(hi, y));
-    p[k] = std::clamp(y, 0.0f, 1.0f);
+    const float gap = 5 * STEP;  // room kept for every dot on either side
+    float from = p[k];
+    p[k] = std::clamp(y, (10 - k) * gap, 1.0f - k * gap);
+    float delta = p[k] - from;
+    float end = delta > 0 ? 1.0f : 0.0f;  // the edge we are pulling towards
+    for (int i = 0; i < 11; i++) {
+        if (i == k) continue;
+        bool ahead = delta > 0 ? i < k : i > k;
+        if (ahead) {  // squash the shape between the dot and the edge, don't flatten it
+            if (std::fabs(end - from) > 1e-4f)
+                p[i] = end + (p[i] - end) * (end - p[k]) / (end - from);
+        } else {      // trails behind, fading with distance
+            p[i] += delta * std::exp(-0.9f * std::abs(i - k));
+        }
+    }
     d[0] = p[1] - p[0];
     d[10] = p[10] - p[9];
     for (int i = 1; i < 10; i++) {
