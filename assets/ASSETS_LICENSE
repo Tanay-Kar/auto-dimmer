@@ -1,0 +1,17 @@
+ASSETS LICENSE
+
+Copyright (c) 2026 Tanay. All rights reserved.
+
+This license applies to the visual assets of Auto Dimmer, including the
+logo, icons, design source files and screenshots in the assets folder, the
+icon files, all icon (.ico) files in the res folder, and any images
+added to the project later by the author. The source code in this repository
+is licensed separately under the MIT License found in the root LICENSE file,
+and that license does not extend to these assets.
+
+These assets are original works created by Tanay, who reserves all rights
+in them. You may view them for personal study, and you may use them as part
+of an unmodified copy of Auto Dimmer for personal use. You may not otherwise
+copy, modify, distribute or use them, commercially or not, without prior
+written permission. If you fork or redistribute the code in this repository,
+you must remove these assets and replace them with your own.
