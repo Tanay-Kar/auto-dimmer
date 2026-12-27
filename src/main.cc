@@ -101,11 +101,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR args, int) {
     HDC dc = GetDC(nullptr);
     g_scale = GetDeviceCaps(dc, LOGPIXELSX) / 96.0f;
     ReleaseDC(nullptr, dc);
+    wc.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
     RegisterClassW(&wc);
     g_taskbarMsg = RegisterWindowMessageW(L"TaskbarCreated");
     g_wnd = CreateWindowW(wc.lpszClassName, L"Auto dimmer",
                           WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
                           CW_USEDEFAULT, CW_USEDEFAULT, 0, 0, nullptr, nullptr, inst, nullptr);
+    SendMessageW(g_wnd, WM_SETICON, ICON_SMALL, (LPARAM)LoadImageW(GetModuleHandleW(nullptr),
+    MAKEINTRESOURCEW(2), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
+    GetSystemMetrics(SM_CYSMICON), LR_SHARED));
     if (!RegisterHotKey(g_wnd, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'D'))
         MessageBoxW(nullptr, L"Ctrl+Alt+D is taken. Use the tray menu to pause.",
                     L"Auto dimmer", MB_OK);

@@ -16,7 +16,10 @@ void Tray(DWORD op) {
     n.hWnd = g_wnd; n.uID = 1;
     n.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     n.uCallbackMessage = WM_TRAY;
-    n.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    n.hIcon = static_cast<HICON>(
+        LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(2), IMAGE_ICON,
+                   GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON),
+                   LR_SHARED));
     swprintf_s(n.szTip, L"Auto dimmer: %s", names[g_status]);
     Shell_NotifyIconW(op, &n);
 }
